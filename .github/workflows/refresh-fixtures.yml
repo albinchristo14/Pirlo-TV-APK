@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/refresh-fixtures.yml
       - admin-node/cloudflare/refresh-fixtures.mjs
+      - admin-node/cloudflare/tvf90-playback.mjs
 
 permissions:
   contents: read

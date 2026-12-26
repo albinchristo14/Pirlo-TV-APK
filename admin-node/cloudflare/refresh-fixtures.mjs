@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-
+import { resolvePlayback } from './tvf90-playback.mjs';
 
 const game104Origin = 'https://cartelive.club';
 export const game104FixtureUrl = process.env.GAME104_FIXTURE_URL || `${game104Origin}/vip3.php`;
@@ -43,8 +43,13 @@ function textareas(html) {
 }
 
 export function parseGame104Fixture(html) {
-  const [fixtureText] = textareas(html);
+  const [fixtureText, channelText = ''] = textareas(html);
   if (fixtureText === undefined) throw new Error('Unexpected Server 1 feed format');
+  const labels = new Map();
+  for (const line of channelText.split(/\r?\n/u)) {
+    const match = /^\(CH(\d{1,3})\)\s*-\s*(.+)$/u.exec(line.trim());
+    if (match) labels.set(Number(match[1]), clean(match[2]));
+  }
   const rows = [];
   for (const rawLine of fixtureText.split(/\r?\n/u)) {
     const line = clean(rawLine);
@@ -68,6 +73,7 @@ export function parseGame104Fixture(html) {
       category: league,
       starts_at: startsAt,
       ends_at: endsAt,
+      channels: uniqueChannels.map(channel => ({channel, label: labels.get(channel) || 'Channel ' + channel})),
     });
   }
   if (!rows.length) throw new Error('Server 1 feed contains no recognizable event records');
@@ -79,8 +85,10 @@ async function run() {
   const events = parseGame104Fixture(await response.text())
     .filter(row => Date.parse(row.ends_at) > Date.now());
   if (!events.length) throw new Error('No current fixtures. Keeping the last successful import.');
+  const playback = await resolvePlayback(events);
+  const playable = events.filter(event => event.channels.some(c => playback[c.channel])).length;
+  console.log('Fixtures: ' + events.length + ', verified playback: ' + playable);
   if (process.argv.includes('--preview')) {
-    console.log(JSON.stringify(events));
     return;
   }
   const endpoint = 'https://admin.pirlotvapp.live/automation/fixtures';
@@ -95,11 +103,11 @@ async function run() {
   const result = await fetch(endpoint, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
     headers: {Authorization: 'Bearer ' + value, 'Content-Type': 'application/json'},
-    body: JSON.stringify({events})
+    body: JSON.stringify({events, playback})
   });
   if (!result.ok) throw new Error('Catalog rejected import with HTTP ' + result.status);
-  const {total, playable} = await result.json();
-  console.log('Imported ' + total + ' fixtures. ' + playable + ' have playback sources.');
+  const imported = await result.json();
+  console.log('Imported ' + imported.total + ' fixtures. ' + imported.playable + ' have playback sources.');
 }
 
 await run();

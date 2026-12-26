@@ -39,7 +39,7 @@ async function load(){
  data=await api('data');
  providers={manual:'Manual',fixtures:'Cartelive',...Object.fromEntries(data.feeds.map(f=>[f.feed,f.name.split(' · ')[0]]))};
  $('login').hidden=true;$('app').hidden=false;
- $('provider').innerHTML=options([['','All sources'],...data.feeds.map(f=>[f.feed,f.name]),['manual','Manual']],$('provider').value);
+ $('provider').innerHTML=options([['','All sources'],['fixtures','Cartelive'],...data.feeds.map(f=>[f.feed,f.name]),['manual','Manual']],$('provider').value);
  render();
 }
 function go(next){
@@ -50,7 +50,7 @@ function go(next){
 const finished=r=>r.kind==='event'&&(r.appExpiresAt??r.expiresAt)!=null&&(r.appExpiresAt??r.expiresAt)<=Date.now();
 const current=r=>!finished(r)&&!(r.kind==='event'&&r.missing);
 let expiryTimer;
-function status(row){return !row.deleted&&finished(row)?'Finished':row.deleted?'Deleted':row.hidden?'Hidden':row.missing?'Off feed':'Published'}
+function status(row){return !row.deleted&&finished(row)?'Finished':row.deleted?'Deleted':row.hidden?'Hidden':row.missing?'Off feed':row.feed==='fixtures'&&!row.automatic&&!row.routes.length?'Waiting for stream':'Published'}
 function summary(count,label){return '<span><b>'+count+'</b> '+label+'</span>'}
 function render(){
  $('nav').innerHTML=Object.entries(names).map(([k,label],i)=>'<button data-nav="'+k+'" class="'+(tab===k?'active':'')+'"><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+label+'</button>').join('');
@@ -85,8 +85,8 @@ function render(){
    '<button data-restore-feed="'+esc(f.feed)+'">Restore</button></div>').join('');
   const fixtures=data.fixtures;
   $('results').innerHTML='<section class="source"><h2>Cartelive · GitHub Actions</h2><p>'+
-   (fixtures?fixtures.total+' fixtures · Last import '+date(fixtures.synced):'Waiting for the first import')+
-   '</p><p>Open Events to add a playback source. Only matches with a source appear in the app.</p></section>'+active+
+   (fixtures?fixtures.total+' fixtures · '+fixtures.playable+' playable · Last import '+date(fixtures.synced):'Waiting for the first import')+
+   '</p><p>Playback sources refresh automatically near kickoff. Only matches with a source appear in the app.</p></section>'+active+
    '<p class="source">Sources refresh every five minutes. Changes to a catalog URL are tested before they publish.</p>'+
    (removed?'<details class="source"><summary>Deleted sources</summary>'+removed+'</details>':'');
   return;
@@ -235,7 +235,7 @@ function edit(r={kind:tab,feed:'manual',rank:10,streams:[]}){
   '<div class="duo"><label class="check"><input type="checkbox" name="featured" '+(r.featured?'checked':'')+'>Featured on Home</label><label>Priority · 1 first<input name="rank" type="number" min="1" max="9999" required value="'+r.rank+'"></label></div>'+
   '<label class="check"><input type="checkbox" name="hidden" '+(r.hidden?'checked':'')+'>Hide from the app</label>'+
   '<div><div class="row"><b>Playback sources</b><button type="button" id="append">＋ Stream</button></div>'+
-  '<p>Top source plays first. Edit the URL or type, or add a backup. Use app 0.3+ for mixed sources and individual options.</p><div id="streams"></div>'+
+  (r.feed==='fixtures'?'<p>'+ (r.automatic?'Automatic playback is active.':'The next refresh checks for streams near kickoff.')+' Adding a source here overrides automatic playback.</p>':'<p>Top source plays first. Edit the URL or type, or add a backup.</p>')+'<div id="streams"></div>'+
   (r.feed!=='manual'&&r.feed!=='fixtures'?'<button type="button" id="restoreSources">Use provider defaults</button>':'')+
   '<div id="website"></div><p>Enter public HTTP or HTTPS URLs. Do not enter credentials or DRM keys. Saving an empty list disables playback.</p></div>'+
   '<p id="formError" role="alert"></p><div class="row"><div class="actions">'+(r.key?'<button type="button" class="danger" id="delete">Delete</button>':'')+''+'</div><button class="primary" type="submit">Save '+r.kind+'</button></div>';

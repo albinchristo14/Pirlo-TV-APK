@@ -33,11 +33,20 @@ function effective(state) {
     return r;
   });
 }
+function fixtureSources(state,row) {
+  return (row.channels||[]).flatMap(({channel,label})=>{
+    const source=state.playback?.[channel];
+    return source&&source.expiresAt>now()+30000?[{label,format:'hls',url:source.hlsUrl}]:[];
+  });
+}
 function catalog(state) {
-  return {version:1,items:effective(state).filter(r=>active(r)&&(r.feed!=='fixtures'||r.routes.length)).sort((a,b)=>a.rank-b.rank).map(r=>({
+  return {version:1,items:effective(state).filter(r=>active(r)&&(r.feed!=='fixtures'||r.routes.length||
+    (!r.edits?.includes('routes')&&fixtureSources(state,r).length))).sort((a,b)=>a.rank-b.rank).map(r=>({
     appId:r.appId,kind:r.kind,title:r.title,category:r.category,sport:r.sport||'',
     sourceFeed:r.feed,featured:r.featured,rank:r.rank,start:r.start,expiresAt:r.expiresAt,
-    hasSources:r.routes.length>0,routes:r.routes,is_premium:false
+    hasSources:r.routes.length>0||r.feed==='fixtures',
+    routes:r.feed==='fixtures'&&!r.routes.length?[{label:'Cartelive',format:'dx',url:origin+'/v1/fixtures/'+r.key.split(':').at(-1)+'/sources'}]:r.routes,
+    is_premium:false
   }))};
 }
 function settings(state) {
@@ -162,9 +171,22 @@ async function verifyWorkflow(request) {
 }
 async function importFixtures(request,env) {
   await verifyWorkflow(request);
-  const {events}=await request.json();
+  const {events,playback={}}=await request.json();
   check(Array.isArray(events)&&events.length>0&&events.length<=500,'Invalid fixture list.');
   const state=await read(env);
+  const sources={};
+  for(const [channel,source] of Object.entries(playback)) {
+    const url=new URL(source.hlsUrl);
+    check(/^\d{1,3}$/.test(channel)&&url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&
+      (url.hostname==='candyshop.st'||url.hostname.endsWith('.candyshop.st'))&&
+      url.pathname==='/live3/H'+channel+'/index.m3u8'&&Number.isFinite(source.expiresAt)&&
+      source.expiresAt===Number(url.searchParams.get('e'))*1000,'Invalid playback source.');
+    if(source.expiresAt>now()+30000)sources[channel]={...source,checkedAt:now()};
+  }
+  for(const [channel,source] of Object.entries(state.playback||{})) {
+    if(!sources[channel]&&source.expiresAt>now()+30000&&source.checkedAt>now()-900000)sources[channel]=source;
+  }
+  state.playback=sources;
   const existing=new Map(state.rows.filter(r=>r.feed==='fixtures').map(r=>[r.key,r]));
   const next=new Map();
   for(const event of events) {
@@ -175,6 +197,8 @@ async function importFixtures(request,env) {
     if(end<=now())continue;
     const row=listing({kind:'event',title:event.title,category:event.category,start:event.starts_at,end},
       old||{key:id,kind:'event',version:0},'fixtures');
+    row.channels=(event.channels||[]).filter(c=>Number.isInteger(c.channel)&&c.channel>0&&c.channel<=999)
+      .map(c=>({channel:c.channel,label:text(c.label,80)}));
     for(const field of old?.edits||[])row[field]=old[field];
     row.expiresAt=row.end;
     if(old&&['title','category','start','end'].every(k=>old[k]===row[k]))row.version=old.version;
@@ -185,7 +209,7 @@ async function importFixtures(request,env) {
     if(!next.has(id)&&row.expiresAt>now()&&(row.deleted||row.routes.length))next.set(id,row);
   }
   state.rows=state.rows.filter(r=>r.feed!=='fixtures').concat([...next.values()]);
-  const playable=[...next.values()].filter(r=>active(r)&&r.routes.length).length;
+  const playable=catalog(state).items.filter(r=>r.sourceFeed==='fixtures').length;
   state.fixtures={total:next.size,playable,synced:new Date().toISOString()};
   await save(env,state);
   return json(state.fixtures);
@@ -258,8 +282,13 @@ async function admin(request,env,path) {
     return json({ok:true});
   }
   const state=await read(env);
-  if(!post&&path==='data')return json({...state,feeds:state.feeds.filter(f=>!f.removed),
+  if(!post&&path==='data') {
+    const {playback,...dashboard}=state;
+    dashboard.rows=state.rows.map(r=>r.feed==='fixtures'&&!r.edits?.includes('routes')&&fixtureSources(state,r).length?
+      {...r,format:'hls',automatic:true}:r);
+    return json({...dashboard,feeds:state.feeds.filter(f=>!f.removed),
     removedFeeds:state.feeds.filter(f=>f.removed),pushReady:!!env.FIREBASE,counts:{},daily:[]});
+  }
   check(post,'Not found.',404);
   let result={ok:true},title='';
   if(path==='firebase-check') {
@@ -350,6 +379,13 @@ export default {
       if(path.startsWith('/admin/'))return await admin(request,env,path.slice(7));
       if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
       if(path==='/v1/pirlo-catalog'||path==='/v1/catalog')return json(catalog(await read(env)));
+      const fixture=path.match(/^\/v1\/fixtures\/(s1-[a-f0-9]{16})\/sources$/);
+      if(fixture) {
+        const state=await read(env);
+        const row=state.rows.find(r=>r.key==='fixtures:event:'+fixture[1]);
+        check(row&&active(row)&&!row.edits?.includes('routes'),'Match unavailable.',404);
+        return json({sources:fixtureSources(state,row)});
+      }
       if(path==='/api.php'||path==='/v1/settings')return json(settings(await read(env)));
       if(path.startsWith('/hero/')) {
         const kind=path.slice(6);
