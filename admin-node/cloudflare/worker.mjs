@@ -34,7 +34,7 @@ function effective(state) {
   });
 }
 function catalog(state) {
-  return {version:1,items:effective(state).filter(active).sort((a,b)=>a.rank-b.rank).map(r=>({
+  return {version:1,items:effective(state).filter(r=>active(r)&&(r.feed!=='fixtures'||r.routes.length)).sort((a,b)=>a.rank-b.rank).map(r=>({
     appId:r.appId,kind:r.kind,title:r.title,category:r.category,sport:r.sport||'',
     sourceFeed:r.feed,featured:r.featured,rank:r.rank,start:r.start,expiresAt:r.expiresAt,
     hasSources:r.routes.length>0,routes:r.routes,is_premium:false
@@ -135,6 +135,60 @@ async function refresh(state, selected) {
     try {await sync(state,feed)} catch {feed.error='Refresh failed. Last good import retained.';errors.push(feed.name)}
   }
   return {errors};
+}
+async function verifyWorkflow(request) {
+  const token=request.headers.get('Authorization')?.match(/^Bearer ([\w.-]+)$/)?.[1];
+  check(token&&token.length<12000,'Unauthorized.',401);
+  const parts=token.split('.');
+  check(parts.length===3,'Unauthorized.',401);
+  const decode=value=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+  const parse=value=>JSON.parse(new TextDecoder().decode(decode(value)));
+  const header=parse(parts[0]),claims=parse(parts[1]);
+  const issuer='https://token.actions.githubusercontent.com';
+  const repo='albinchristo14/Pirlo-TV-APK';
+  const timestamp=Math.floor(now()/1000);
+  check(header.alg==='RS256'&&claims.iss===issuer&&claims.aud===origin+'/automation/fixtures'
+    &&claims.repository_id==='1437884634'&&claims.repository===repo&&claims.ref==='refs/heads/main'
+    &&claims.workflow_ref===repo+'/.github/workflows/refresh-fixtures.yml@refs/heads/main'
+    &&['schedule','push','workflow_dispatch'].includes(claims.event_name)
+    &&claims.nbf<=timestamp&&claims.exp>timestamp,'Unauthorized.',401);
+  const response=await fetch(issuer+'/.well-known/jwks',{signal:AbortSignal.timeout(8000)});
+  const jwk=(await response.json()).keys.find(item=>item.kid===header.kid);
+  check(jwk,'Unauthorized.',401);
+  const publicKey=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  const verified=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',publicKey,decode(parts[2]),
+    new TextEncoder().encode(parts[0]+'.'+parts[1]));
+  check(verified,'Unauthorized.',401);
+}
+async function importFixtures(request,env) {
+  await verifyWorkflow(request);
+  const {events}=await request.json();
+  check(Array.isArray(events)&&events.length>0&&events.length<=500,'Invalid fixture list.');
+  const state=await read(env);
+  const existing=new Map(state.rows.filter(r=>r.feed==='fixtures').map(r=>[r.key,r]));
+  const next=new Map();
+  for(const event of events) {
+    check(/^s1-[a-f0-9]{16}$/.test(event.id),'Invalid fixture identifier.');
+    const id='fixtures:event:'+event.id;
+    const old=existing.get(id);
+    const end=Date.parse(event.ends_at);
+    if(end<=now())continue;
+    const row=listing({kind:'event',title:event.title,category:event.category,start:event.starts_at,end},
+      old||{key:id,kind:'event',version:0},'fixtures');
+    for(const field of old?.edits||[])row[field]=old[field];
+    row.expiresAt=row.end;
+    if(old&&['title','category','start','end'].every(k=>old[k]===row[k]))row.version=old.version;
+    next.set(id,row);
+  }
+  check(next.size,'No current fixtures.');
+  for(const [id,row] of existing) {
+    if(!next.has(id)&&row.expiresAt>now()&&(row.deleted||row.routes.length))next.set(id,row);
+  }
+  state.rows=state.rows.filter(r=>r.feed!=='fixtures').concat([...next.values()]);
+  const playable=[...next.values()].filter(r=>active(r)&&r.routes.length).length;
+  state.fixtures={total:next.size,playable,synced:new Date().toISOString()};
+  await save(env,state);
+  return json(state.fixtures);
 }
 async function signIn(env, request, data) {
   const ip=request.headers.get('CF-Connecting-IP')||'local';
@@ -292,6 +346,7 @@ export default {
   async fetch(request,env) {
     const path=new URL(request.url).pathname;
     try {
+      if(path==='/automation/fixtures'&&request.method==='POST')return await importFixtures(request,env);
       if(path.startsWith('/admin/'))return await admin(request,env,path.slice(7));
       if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
       if(path==='/v1/pirlo-catalog'||path==='/v1/catalog')return json(catalog(await read(env)));
