@@ -1,0 +1,31 @@
+[Unit]
+Description=Pirlo TV app catalog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www
+Group=www
+StateDirectory=pirlo-app
+StateDirectoryMode=0700
+WorkingDirectory=/www/wwwroot/admin.pirlotvapp.live/catalog
+EnvironmentFile=/etc/pirlo-app.env
+LoadCredential=push.pem:/etc/pirlo-fcm.pem
+Environment=DX_PUSH=1
+Environment=ORIGIN=https://admin.pirlotvapp.live
+Environment=DB_FILE=/var/lib/pirlo-app/catalog.sqlite
+Environment=PORT=3180
+ReadWritePaths=/opt/pirlotv-admin /www/wwwroot/admin.rojadirectaenvivo.biz/app-test
+ExecStart=/usr/local/bin/node server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

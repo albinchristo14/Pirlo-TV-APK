@@ -1,0 +1,13 @@
+name = "pirlo-emergency"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+workers_dev = false
+routes = [{ pattern = "admin.pirlotvapp.live", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pirlo-admin"
+database_id = "857057a1-1107-4f24-b8e9-80086a2bdeca"
+
+[triggers]
+crons = ["* * * * *"]

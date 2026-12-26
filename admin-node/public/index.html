@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pirlo TV · Catalog</title>
+<link rel="stylesheet" href="/admin.css">
+<script defer src="/admin.js"></script>
+</head>
+<body>
+<section id="login" hidden>
+<form id="signin"><div class="brand">PIRLO<i>TV</i></div><h1>App admin</h1>
+<p>Manage events, channels and featured picks.</p>
+<label>Admin password<input name="password" type="password" autocomplete="current-password" required></label>
+<p id="loginError" role="alert"></p><button class="primary">Sign in →</button></form>
+</section>
+<div id="app" hidden>
+<aside><div class="brand">PIRLO<i>TV</i></div><small>APP ADMIN</small>
+<nav id="nav"></nav><button id="logout">Sign out</button></aside>
+<main>
+<header><div><div class="eyebrow">PIRLO TV &nbsp; / &nbsp; CONTENT</div><h1 id="heading">Channels</h1></div>
+<div class="actions"><button id="sync">↻ &nbsp; Sync all</button><button class="primary" id="add"></button></div></header>
+<div id="summary"></div>
+<section id="filters">
+<input id="search" type="search" placeholder="Search title, category or ID" aria-label="Search">
+<select id="provider" aria-label="Source"></select>
+<select id="format" aria-label="Format"><option value="">All formats</option><option value="mpd">MPD / DASH</option><option value="hls">HLS</option><option value="mixed">Mixed</option><option value="unknown">Unknown</option></select>
+<select id="status" aria-label="Visibility"><option value="">All statuses</option><option>Published</option><option>Hidden</option><option>Off feed</option><option>Finished</option><option>Featured</option></select>
+<select id="category" aria-label="Category"></select>
+</section>
+<div id="results"></div>
+</main>
+</div>
+<dialog id="dialog"><form id="form"></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

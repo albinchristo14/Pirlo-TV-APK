@@ -1,0 +1,262 @@
+{
+  "cazetv": {
+    "name": "CazeTV",
+    "format": "mpd"
+  },
+  "premier-sports-1": {
+    "name": "Premier Sports 1",
+    "format": "mpd"
+  },
+  "premier-sports-2": {
+    "name": "Premier Sports 2",
+    "format": "mpd"
+  },
+  "match": {
+    "name": "Match!",
+    "format": "mpd"
+  },
+  "dsports": {
+    "name": "DSports",
+    "format": "mpd"
+  },
+  "dsports-2": {
+    "name": "DSports 2",
+    "format": "mpd"
+  },
+  "dsports-1": {
+    "name": "DSports 1",
+    "format": "mpd"
+  },
+  "dsports-3": {
+    "name": "DSports+",
+    "format": "mpd"
+  },
+  "match-3": {
+    "name": "Match 3",
+    "format": "mpd"
+  },
+  "valencia-vs-barcelona": {
+    "name": "Valencia vs. Barcelona",
+    "format": "mpd"
+  },
+  "tnt-sports-1": {
+    "name": "TNT Sports 1",
+    "format": "mixed"
+  },
+  "hypermotion-1": {
+    "name": "Hypermotion 1",
+    "format": "mpd"
+  },
+  "hypermotion-2": {
+    "name": "Hypermotion 2",
+    "format": "mpd"
+  },
+  "hypermotion-3": {
+    "name": "Hypermotion 3",
+    "format": "mpd"
+  },
+  "eurosport-1": {
+    "name": "Eurosport 1",
+    "format": "mpd"
+  },
+  "eurosport-2": {
+    "name": "Eurosport 2",
+    "format": "mpd"
+  },
+  "claro-sports": {
+    "name": "Claro Sports",
+    "format": "mpd"
+  },
+  "bein-1-australia": {
+    "name": "Bein 1 Australia",
+    "format": "mpd"
+  },
+  "bein-2-australia": {
+    "name": "Bein 2 Australia",
+    "format": "mpd"
+  },
+  "bein-3-australia": {
+    "name": "Bein 3 Australia",
+    "format": "mpd"
+  },
+  "tennis-channel-1": {
+    "name": "Tennis Channel 1",
+    "format": "mpd"
+  },
+  "tennis-channel-2": {
+    "name": "Tennis Channel 2",
+    "format": "mpd"
+  },
+  "tnt-sports-1-uk": {
+    "name": "TNT Sports 1 UK",
+    "format": "mpd"
+  },
+  "tnt-sports-2-uk": {
+    "name": "TNT Sports 2 UK",
+    "format": "mpd"
+  },
+  "tnt-sports-3-uk": {
+    "name": "TNT Sports 3 UK",
+    "format": "mpd"
+  },
+  "tnt-sports-4-uk": {
+    "name": "TNT Sports 4 UK",
+    "format": "mpd"
+  },
+  "servus-tv-austria": {
+    "name": "Servus TV Austria",
+    "format": "mpd"
+  },
+  "espn-deportes": {
+    "name": "ESPN Deportes",
+    "format": "mpd"
+  },
+  "cbs-sports-golazo": {
+    "name": "CBS Sports Golazo",
+    "format": "mpd"
+  },
+  "tsn-1": {
+    "name": "TSN 1",
+    "format": "mpd"
+  },
+  "tsn-2": {
+    "name": "TSN 2",
+    "format": "mpd"
+  },
+  "tsn-3": {
+    "name": "TSN 3",
+    "format": "mpd"
+  },
+  "tsn-4": {
+    "name": "TSN 4",
+    "format": "mpd"
+  },
+  "tsn-5": {
+    "name": "TSN 5",
+    "format": "mpd"
+  },
+  "sky-sports-mix": {
+    "name": "Sky Sports Mix",
+    "format": "mpd"
+  },
+  "sky-sports-top-event": {
+    "name": "Sky Sports Top Event",
+    "format": "mpd"
+  },
+  "tvg": {
+    "name": "TVG",
+    "format": "hls"
+  },
+  "tv5monde-europa": {
+    "name": "TV5Monde Europa",
+    "format": "mpd"
+  },
+  "indycar": {
+    "name": "Indycar",
+    "format": "hls"
+  },
+  "ufc-6": {
+    "name": "UFC 6",
+    "format": "hls"
+  },
+  "belarus-5": {
+    "name": "Belarus 5",
+    "format": "hls"
+  },
+  "sportdigital-fusball": {
+    "name": "SportDigital Fusball",
+    "format": "mpd"
+  },
+  "premiere-1": {
+    "name": "Premiere 1",
+    "format": "hls"
+  },
+  "premiere-2": {
+    "name": "Premiere 2",
+    "format": "hls"
+  },
+  "la-2": {
+    "name": "La 2",
+    "format": "mixed"
+  },
+  "la-1": {
+    "name": "La 1",
+    "format": "mixed"
+  },
+  "one-soccer": {
+    "name": "ONE Soccer",
+    "format": "hls"
+  },
+  "cbs-sports-network": {
+    "name": "CBS Sports Network",
+    "format": "hls"
+  },
+  "tnt-sports-3": {
+    "name": "TNT Sports 3",
+    "format": "hls"
+  },
+  "fs1-usa": {
+    "name": "FS1 USA",
+    "format": "mpd"
+  },
+  "fs2-usa": {
+    "name": "FS2 USA",
+    "format": "mpd"
+  },
+  "bemad": {
+    "name": "BeMad",
+    "format": "mpd"
+  },
+  "telecinco": {
+    "name": "Telecinco",
+    "format": "mpd"
+  },
+  "etb-1": {
+    "name": "ETB 1",
+    "format": "hls"
+  },
+  "etb-2": {
+    "name": "ETB 2",
+    "format": "hls"
+  },
+  "canal-sur": {
+    "name": "Canal Sur",
+    "format": "hls"
+  },
+  "fubo": {
+    "name": "Fubo",
+    "format": "mpd"
+  },
+  "nba-tv": {
+    "name": "NBA TV",
+    "format": "mpd"
+  },
+  "motogp-channel": {
+    "name": "MotoGP Channel",
+    "format": "mpd"
+  },
+  "tv-canaria": {
+    "name": "TV Canaria",
+    "format": "hls"
+  },
+  "canal5": {
+    "name": "CANAL5",
+    "format": "mpd"
+  },
+  "sport-tv-2-brasil": {
+    "name": "Sport TV 2 Brasil",
+    "format": "mpd"
+  },
+  "sport-tv-3-brasil": {
+    "name": "Sport TV 3 Brasil",
+    "format": "mpd"
+  },
+  "bein-mena-1": {
+    "name": "BEIN Mena 1",
+    "format": "hls"
+  },
+  "bein-sports-xtra": {
+    "name": "Bein Sports Xtra",
+    "format": "hls"
+  }
+}
