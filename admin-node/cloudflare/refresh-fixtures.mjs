@@ -77,7 +77,9 @@ export function parseGame104Fixture(html) {
       channels: uniqueChannels.map(channel => ({channel, label: labels.get(channel) || 'Channel ' + channel})),
     });
   }
-  if (!rows.length) throw new Error('Server 1 feed contains no recognizable event records');
+  if (!rows.length && /\(CH\d+|\d{2}-\d{2}-\d{4}/u.test(fixtureText)) {
+    throw new Error('Server 1 feed contains unrecognized event records');
+  }
   return rows;
 }
 async function cartelfeed() {
@@ -85,7 +87,10 @@ async function cartelfeed() {
   if (!response.ok) throw new Error('Fixture page returned HTTP ' + response.status);
   const events = parseGame104Fixture(await response.text())
     .filter(row => Date.parse(row.ends_at) > Date.now());
-  if (!events.length) throw new Error('No current fixtures. Keeping the last successful import.');
+  if (!events.length) {
+    console.log('No current Cartelive fixtures. Existing matches will expire at their scheduled end.');
+    return null;
+  }
   const playback = await resolvePlayback(events);
   const playable = events.filter(event => event.channels.some(c => playback[c.channel])).length;
   console.log('Fixtures: ' + events.length + ', verified playback: ' + playable);
@@ -113,7 +118,7 @@ async function publish(data) {
 
 const provider=process.argv.find(arg=>['s2','s5'].includes(arg));
 const data=provider ? await refreshProvider(provider,game104Start) : await cartelfeed();
-if(data.error)console.warn(data.error);
-if(process.argv.includes('--preview')) {
+if(data?.error)console.warn(data.error);
+if(data&&process.argv.includes('--preview')) {
   console.log(data.events.length+' current fixtures, '+data.events.filter(e=>e.routes?.length).length+' direct streams.');
-} else await publish(data);
+} else if(data) await publish(data);
