@@ -1,0 +1,41 @@
+{
+  "channels": [
+    {
+      "id": "tvg",
+      "name": "TVG",
+      "category": "General",
+      "url": "https://crtvg-europa.flumotion.cloud/playlist.m3u8"
+    },
+    {
+      "id": "la-1",
+      "name": "La 1",
+      "category": "General",
+      "url": "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8"
+    },
+    {
+      "id": "etb-1",
+      "name": "ETB 1",
+      "category": "General",
+      "url": "https://multimedia.eitb.eus/live-content/etb1hd-hls/master.m3u8"
+    },
+    {
+      "id": "etb-2",
+      "name": "ETB 2",
+      "category": "General",
+      "url": "https://multimedia.eitb.eus/live-content/etb2hd-hls/master.m3u8"
+    },
+    {
+      "id": "canal-sur",
+      "name": "Canal Sur",
+      "category": "General",
+      "url": "https://dfk2a268yviz9.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ddiii1m6jt6of/CanalSurAndaluciaES.m3u8"
+    },
+    {
+      "id": "tv-canaria",
+      "name": "TV Canaria",
+      "category": "General",
+      "url": "https://d1oyt3v08gcy18.cloudfront.net/index-events.m3u8"
+    }
+  ],
+  "misses": {}
+}

@@ -1,0 +1,27 @@
+name: Refresh Pirlo channels
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/channels.yml
+      - admin-node/cloudflare/check-channels.py
+      - admin-node/cloudflare/broadcasters.json
+permissions:
+  contents: write
+concurrency: channel-refresh
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install requests
+      - run: python3 admin-node/cloudflare/check-channels.py
+      - name: Publish changed channels
+        run: |
+          git add admin-node/cloudflare/channels.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh verified TV channels"
+          git push
