@@ -40,7 +40,7 @@ function fixtureSources(state,row) {
   });
 }
 function catalog(state) {
-  return {version:1,items:effective(state).filter(r=>active(r)&&(r.feed!=='fixtures'||r.routes.length||
+  return {version:1,items:effective(state).filter(r=>active(r)&&(!['s2','s5'].includes(r.feed)||r.routes.length)&&(r.feed!=='fixtures'||r.routes.length||
     (!r.edits?.includes('routes')&&fixtureSources(state,r).length))).sort((a,b)=>a.rank-b.rank).map(r=>({
     appId:r.appId,kind:r.kind,title:r.title,category:r.category,sport:r.sport||'',
     sourceFeed:r.feed,featured:r.featured,rank:r.rank,start:r.start,expiresAt:r.expiresAt,
@@ -101,6 +101,7 @@ function listing(data, old, feed='manual') {
     format:types.size>1?'mixed':streams[0]?.format||'unknown'};
 }
 async function sync(state, feed) {
+  if(feed.automated)return;
   const response=await fetch(urlOf(feed.url,true),{redirect:'error',signal:AbortSignal.timeout(12000)});
   check(response.ok,'Source returned HTTP '+response.status);
   const body=await response.text();
@@ -169,9 +170,55 @@ async function verifyWorkflow(request) {
     new TextEncoder().encode(parts[0]+'.'+parts[1]));
   check(verified,'Unauthorized.',401);
 }
+async function importProvider(env,data) {
+  const {provider,events,error}=data;
+  const configs={
+    s2:['Server 2 · Fawasp','https://appadmin.deportesx.sbs/feeds/fawasp/channels.json'],
+    s5:['Server 5 · StreamXHD','https://streamxhd1.com/eventos.json']
+  };
+  check(Object.hasOwn(configs,provider)&&Array.isArray(events)&&events.length<=500,'Invalid provider.');
+  const state=await read(env);
+  let feed=state.feeds.find(f=>f.feed===provider);
+  if(!feed){
+    const [name,url]=configs[provider];
+    feed={feed:provider,name,url,adapter:'json-sport',automated:true};
+    state.feeds.push(feed);
+  }
+  if(feed.removed)return json({total:0,playable:0,disabled:true});
+  const existing=new Map(state.rows.filter(r=>r.feed===provider).map(r=>[r.key,r]));
+  const next=new Map();
+  for(const event of events){
+    check(new RegExp('^'+provider+'-[a-f0-9]{16}$').test(event.id),'Invalid event ID.');
+    const id=provider+':event:'+event.id;
+    const old=existing.get(id);
+    const end=Date.parse(event.ends_at);
+    if(end<=now())continue;
+    const row=listing({kind:'event',title:event.title,category:event.category,start:event.starts_at,
+      end,routes:event.routes},old||{key:id,kind:'event',version:0},provider);
+    row.original=row.routes;
+    for(const field of old?.edits||[])row[field]=old[field];
+    row.expiresAt=row.end;
+    row.active=row.streams=row.routes;
+    if(old&&['title','category','start','end','routes'].every(k=>JSON.stringify(old[k])===JSON.stringify(row[k])))row.version=old.version;
+    next.set(id,row);
+  }
+  for(const [id,row] of existing){
+    if(!next.has(id)&&(row.deleted||row.expiresAt>now()))next.set(id,row);
+  }
+  state.rows=state.rows.filter(r=>r.feed!==provider).concat([...next.values()]);
+  const current=[...next.values()].filter(active);
+  const playable=current.filter(r=>r.routes.length).length;
+  feed.total=current.length;
+  feed.error=text(error)||(!playable?'Waiting for playable streams.':'');
+  if(!error)feed.synced=new Date().toISOString();
+  await save(env,state);
+  return json({total:feed.total,playable});
+}
 async function importFixtures(request,env) {
   await verifyWorkflow(request);
-  const {events,playback={}}=await request.json();
+  const data=await request.json();
+  if(data.provider)return importProvider(env,data);
+  const {events,playback={}}=data;
   check(Array.isArray(events)&&events.length>0&&events.length<=500,'Invalid fixture list.');
   const state=await read(env);
   const sources={};
@@ -323,6 +370,7 @@ async function admin(request,env,path) {
   } else if(path==='add-feed'||path==='edit-feed') {
     const feed=state.feeds.find(f=>f.feed===data.feed)||{feed:'json~'+key(),adapter:data.adapter};
     check(['json','json-tv','json-sport'].includes(feed.adapter)&&text(data.name),'Select a JSON source.');
+    check(!feed.automated,'This source is managed by GitHub Actions.');
     Object.assign(feed,{name:text(data.name,70),url:urlOf(data.url,true)});
     await sync(state,feed);
     if(!state.feeds.includes(feed))state.feeds.push(feed);

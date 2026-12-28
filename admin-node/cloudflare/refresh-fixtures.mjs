@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { resolvePlayback } from './tvf90-playback.mjs';
+import { refreshProvider } from './extra-sources.mjs';
 
 const game104Origin = 'https://cartelive.club';
 export const game104FixtureUrl = process.env.GAME104_FIXTURE_URL || `${game104Origin}/vip3.php`;
@@ -28,10 +29,10 @@ function timeZoneOffset(timeZone, date) {
   return asUtc - Math.floor(date.getTime() / 1000) * 1000;
 }
 
-export function game104Start(day, month, year, hour, minute) {
+export function game104Start(day, month, year, hour, minute, zone = game104TimeZone) {
   const guess = Date.UTC(year, month - 1, day, hour, minute);
-  let utc = guess - timeZoneOffset(game104TimeZone, new Date(guess));
-  utc = guess - timeZoneOffset(game104TimeZone, new Date(utc));
+  let utc = guess - timeZoneOffset(zone, new Date(guess));
+  utc = guess - timeZoneOffset(zone, new Date(utc));
   const timestamp = new Date(utc);
   return Number.isFinite(timestamp.getTime()) ? timestamp.toISOString() : null;
 }
@@ -79,7 +80,7 @@ export function parseGame104Fixture(html) {
   if (!rows.length) throw new Error('Server 1 feed contains no recognizable event records');
   return rows;
 }
-async function run() {
+async function cartelfeed() {
   const response = await fetch(game104FixtureUrl, {signal: AbortSignal.timeout(15000)});
   if (!response.ok) throw new Error('Fixture page returned HTTP ' + response.status);
   const events = parseGame104Fixture(await response.text())
@@ -88,9 +89,9 @@ async function run() {
   const playback = await resolvePlayback(events);
   const playable = events.filter(event => event.channels.some(c => playback[c.channel])).length;
   console.log('Fixtures: ' + events.length + ', verified playback: ' + playable);
-  if (process.argv.includes('--preview')) {
-    return;
-  }
+  return {events,playback};
+}
+async function publish(data) {
   const endpoint = 'https://admin.pirlotvapp.live/automation/fixtures';
   const issuer = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
   issuer.searchParams.set('audience', endpoint);
@@ -103,11 +104,16 @@ async function run() {
   const result = await fetch(endpoint, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
     headers: {Authorization: 'Bearer ' + value, 'Content-Type': 'application/json'},
-    body: JSON.stringify({events, playback})
+    body: JSON.stringify(data)
   });
   if (!result.ok) throw new Error('Catalog rejected import with HTTP ' + result.status);
   const imported = await result.json();
-  console.log('Imported ' + imported.total + ' fixtures. ' + imported.playable + ' have playback sources.');
+  console.log((data.provider||'Server 1') + ': ' + imported.total + ' fixtures, ' + imported.playable + ' playable.');
 }
 
-await run();
+const provider=process.argv.find(arg=>['s2','s5'].includes(arg));
+const data=provider ? await refreshProvider(provider,game104Start) : await cartelfeed();
+if(data.error)console.warn(data.error);
+if(process.argv.includes('--preview')) {
+  console.log(data.events.length+' current fixtures, '+data.events.filter(e=>e.routes?.length).length+' direct streams.');
+} else await publish(data);

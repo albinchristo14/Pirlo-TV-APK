@@ -9,6 +9,7 @@ on:
       - .github/workflows/refresh-fixtures.yml
       - admin-node/cloudflare/refresh-fixtures.mjs
       - admin-node/cloudflare/tvf90-playback.mjs
+      - admin-node/cloudflare/extra-sources.mjs
 
 permissions:
   contents: read
@@ -28,3 +29,9 @@ jobs:
         with:
           node-version: '22'
       - run: node admin-node/cloudflare/refresh-fixtures.mjs
+      - name: Server 2 · Fawasp
+        if: always()
+        run: node admin-node/cloudflare/refresh-fixtures.mjs s2
+      - name: Server 5 · StreamXHD
+        if: always()
+        run: node admin-node/cloudflare/refresh-fixtures.mjs s5
