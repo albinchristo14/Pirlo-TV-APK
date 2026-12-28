@@ -102,7 +102,7 @@ function listing(data, old, feed='manual') {
 }
 async function sync(state, feed) {
   if(feed.automated)return;
-  const response=await fetch(urlOf(feed.url,true),{redirect:'error',signal:AbortSignal.timeout(12000)});
+  const response=await fetch(urlOf(feed.url,true),{redirect:'manual',signal:AbortSignal.timeout(12000)}).catch(()=>check(false,'Feed connection failed.',502));
   check(response.ok,'Source returned HTTP '+response.status);
   const body=await response.text();
   check(body.length<1500000,'Feed too large.');
