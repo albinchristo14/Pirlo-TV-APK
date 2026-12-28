@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 
 const id=(provider,parts)=>provider+'-'+createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0,16);
 const request=url=>fetch(url,{redirect:'error',signal:AbortSignal.timeout(8000)});
+const tvfOrigin='https://deportesx.sbs';
 
 async function download(url) {
   const response=await request(url);
@@ -73,16 +74,55 @@ function streamxhd(raw,localTime) {
 
 async function directRoute(source) {
   const url=new URL(source.url);
-  if(url.protocol!=='https:'||url.username||url.password||url.port||url.hash||!/\.(m3u8|mpd)$/i.test(url.pathname))return;
-  const format=url.pathname.endsWith('.mpd')?'mpd':'hls';
+  const relay=source.relay===true&&url.origin===tvfOrigin&&url.pathname.startsWith('/embed/media/');
+  if(url.protocol!=='https:'||url.username||url.password||url.port||url.hash||(!relay&&!/\.(m3u8|mpd)$/i.test(url.pathname)))return;
+  const format=/\.mpd$/i.test(url.pathname)?'mpd':'hls';
   const body=await download(url.href);
   if(format==='hls'?!body.trimStart().startsWith('#EXTM3U')||!/#EXTINF:|#EXT-X-STREAM-INF:/.test(body):!/<MPD[\s>]/.test(body))return;
   return {url:url.href,format,label:source.label||format.toUpperCase()};
 }
 
+// TVF90 publishes its own app feeds. Server 5 returns same-origin playback
+// paths, while Server 2 uses ordinary HLS URLs. Never parse player pages here.
+export function appFeedEvents(provider,raw) {
+  if(!Array.isArray(raw.events))throw new Error('Invalid TVF90 feed');
+  return raw.events.filter(row=>row.title&&Number.isFinite(Date.parse(row.starts_at))&&
+    Date.parse(row.ends_at)>Date.now()).map(row=>{
+    const sources=[];
+    for(const source of row.streams||[]){
+      if(provider==='s2'&&source.url) sources.push({url:source.url,label:source.label});
+      if(provider==='s5'&&typeof source.path==='string'&&source.path.startsWith('/embed/media/')){
+        const url=new URL(source.path,tvfOrigin);
+        if(url.origin===tvfOrigin&&url.pathname.startsWith('/embed/media/'))
+          sources.push({url:url.href,label:source.label,relay:true});
+      }
+    }
+    const eventId=new RegExp('^'+provider+'-[a-f0-9]{16}$').test(row.id)?row.id:id(provider,[row.id,row.starts_at]);
+    return {id:eventId,title:row.title,category:row.league||'Sports',starts_at:row.starts_at,
+      ends_at:row.ends_at,sources};
+  });
+}
+
+async function appFeed(provider) {
+  const name=provider==='s2'?'fawasp':'streamxhd';
+  try{
+    const raw=JSON.parse(await download(tvfOrigin+'/app-feed/'+name));
+    return appFeedEvents(provider,raw);
+  }catch{
+    console.warn('TVF90 '+name+' feed unavailable. Checking the original schedule.');
+    return [];
+  }
+}
+
 export async function refreshProvider(provider,localTime) {
   try {
-    const rows=provider==='s2'?await server2():streamxhd(JSON.parse(await download('https://streamxhd1.com/eventos.json')),localTime);
+    const [published,original]=await Promise.allSettled([appFeed(provider),
+      provider==='s2'?server2():download('https://streamxhd1.com/eventos.json').then(text=>streamxhd(JSON.parse(text),localTime))]);
+    const rows=published.value||[];
+    if(original.status==='fulfilled'){
+      const matches=new Set(rows.map(r=>r.title.trim().toLowerCase()+'|'+Date.parse(r.starts_at)));
+      rows.push(...original.value.filter(r=>!matches.has(r.title?.trim().toLowerCase()+'|'+Date.parse(r.starts_at))));
+    }else if(!rows.length)throw original.reason;
     const events=rows.filter(r=>r.title&&Date.parse(r.ends_at)>Date.now());
     for(const event of events){
       const sources=event.sources;
