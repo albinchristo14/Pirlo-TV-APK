@@ -1,0 +1,352 @@
+{
+  "channels": [
+    {
+      "id": "cazetv",
+      "name": "CazeTV",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "premier-sports-1",
+      "name": "Premier Sports 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "premier-sports-2",
+      "name": "Premier Sports 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "match",
+      "name": "Match!",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "dsports",
+      "name": "DSports",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "dsports-2",
+      "name": "DSports 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "dsports-1",
+      "name": "DSports 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "dsports-3",
+      "name": "DSports+",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "match-3",
+      "name": "Match 3",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "valencia-vs-barcelona",
+      "name": "Valencia vs. Barcelona",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-1",
+      "name": "TNT Sports 1",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "hypermotion-1",
+      "name": "Hypermotion 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "hypermotion-2",
+      "name": "Hypermotion 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "hypermotion-3",
+      "name": "Hypermotion 3",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "eurosport-1",
+      "name": "Eurosport 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "eurosport-2",
+      "name": "Eurosport 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "claro-sports",
+      "name": "Claro Sports",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "bein-1-australia",
+      "name": "Bein 1 Australia",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "bein-2-australia",
+      "name": "Bein 2 Australia",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "bein-3-australia",
+      "name": "Bein 3 Australia",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tennis-channel-1",
+      "name": "Tennis Channel 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tennis-channel-2",
+      "name": "Tennis Channel 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-1-uk",
+      "name": "TNT Sports 1 UK",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-2-uk",
+      "name": "TNT Sports 2 UK",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-3-uk",
+      "name": "TNT Sports 3 UK",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-4-uk",
+      "name": "TNT Sports 4 UK",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "servus-tv-austria",
+      "name": "Servus TV Austria",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "espn-deportes",
+      "name": "ESPN Deportes",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "cbs-sports-golazo",
+      "name": "CBS Sports Golazo",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tsn-1",
+      "name": "TSN 1",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tsn-2",
+      "name": "TSN 2",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tsn-3",
+      "name": "TSN 3",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tsn-4",
+      "name": "TSN 4",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tsn-5",
+      "name": "TSN 5",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "sky-sports-mix",
+      "name": "Sky Sports Mix",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "sky-sports-top-event",
+      "name": "Sky Sports Top Event",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "tv5monde-europa",
+      "name": "TV5Monde Europa",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "indycar",
+      "name": "Indycar",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "ufc-6",
+      "name": "UFC 6",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "belarus-5",
+      "name": "Belarus 5",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "sportdigital-fusball",
+      "name": "SportDigital Fusball",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "premiere-1",
+      "name": "Premiere 1",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "premiere-2",
+      "name": "Premiere 2",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "la-2",
+      "name": "La 2",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "one-soccer",
+      "name": "ONE Soccer",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "cbs-sports-network",
+      "name": "CBS Sports Network",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "tnt-sports-3",
+      "name": "TNT Sports 3",
+      "category": "TVF90 · HLS",
+      "pending": true
+    },
+    {
+      "id": "fs1-usa",
+      "name": "FS1 USA",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "fs2-usa",
+      "name": "FS2 USA",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "bemad",
+      "name": "BeMad",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "telecinco",
+      "name": "Telecinco",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "fubo",
+      "name": "Fubo",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "nba-tv",
+      "name": "NBA TV",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "motogp-channel",
+      "name": "MotoGP Channel",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "canal5",
+      "name": "CANAL5",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "sport-tv-2-brasil",
+      "name": "Sport TV 2 Brasil",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "sport-tv-3-brasil",
+      "name": "Sport TV 3 Brasil",
+      "category": "TVF90 · DRM",
+      "pending": true
+    },
+    {
+      "id": "bein-mena-1",
+      "name": "BEIN Mena 1",
+      "category": "TVF90 · HLS",
+      "pending": true
+    }
+  ]
+}

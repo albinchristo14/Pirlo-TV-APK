@@ -40,7 +40,7 @@ function fixtureSources(state,row) {
   });
 }
 function catalog(state) {
-  return {version:1,items:effective(state).filter(r=>active(r)&&(!['s2','s5'].includes(r.feed)||r.routes.length)&&(r.feed!=='fixtures'||r.routes.length||
+  return {version:1,items:effective(state).filter(r=>active(r)&&(r.kind!=='channel'||r.routes.length)&&(!['s2','s5'].includes(r.feed)||r.routes.length)&&(r.feed!=='fixtures'||r.routes.length||
     (!r.edits?.includes('routes')&&fixtureSources(state,r).length))).sort((a,b)=>a.rank-b.rank).map(r=>({
     appId:r.appId,kind:r.kind,title:r.title,category:r.category,sport:r.sport||'',
     sourceFeed:r.feed,featured:r.featured,rank:r.rank,start:r.start,expiresAt:r.expiresAt,
@@ -118,12 +118,12 @@ async function sync(state, feed) {
       const current=state.rows.find(r=>r.key===id);
       const sources=[raw,...(raw.streams||raw.sources||[])].map(s=>typeof s==='string'?{url:s}:s)
         .map(s=>({...s,url:s.url||s.hlsUrl||s.dashUrl,format:s.dashUrl?'mpd':s.format||s.type})).filter(s=>s.url);
-      if(!sources.length)continue;
+      if(!sources.length&&(kind!=='channel'||raw.pending!==true))continue;
       const start=raw.starts_at||raw.start;
       const end=Date.parse(raw.ends_at||raw.end_at||'')||null;
       const fresh=listing({kind,title:raw.title||raw.name,category:raw.league||raw.category,start,end,routes:sources},
         {key:id,kind,version:current?.version||0},feed.feed);
-      fresh.original=fresh.routes;
+      fresh.original=fresh.routes; if(!sources.length)fresh.hidden=true;
       fresh.sport=text(raw.sport);
       for(const field of current?.edits||[]) fresh[field]=current[field];
       if(current) {
