@@ -21,6 +21,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      FAWASP_PLAYLIST_URL: ${{ vars.FAWASP_PLAYLIST_URL }}
+      TVF_FEED_ORIGIN: ${{ vars.TVF_FEED_ORIGIN }}
     steps:
       - uses: actions/checkout@v4
         with:
