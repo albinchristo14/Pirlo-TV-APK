@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {refreshTimStreams} from './timstreams.mjs';
+import {refreshDaddyLive} from './daddylive.mjs';
 
 const id=(provider,parts)=>provider+'-'+createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0,16);
 const request=(url,headers)=>fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
@@ -289,6 +290,7 @@ async function appFeed(provider) {
 
 export async function refreshProvider(provider,localTime) {
   if(provider==='s3')return refreshTimStreams();
+  if(provider==='s4')return refreshDaddyLive();
   try {
     const [published,original]=await Promise.allSettled([appFeed(provider),
       provider==='s2'?server2():download('https://streamxhd1.com/eventos.json').then(text=>streamxhd(JSON.parse(text),localTime))]);
