@@ -116,7 +116,7 @@ async function publish(data) {
   console.log((data.provider||'Server 1') + ': ' + imported.total + ' fixtures, ' + imported.playable + ' playable.');
 }
 
-const provider=process.argv.find(arg=>['s2','s5'].includes(arg));
+const provider=process.argv.find(arg=>['s2','s3','s5'].includes(arg));
 const data=provider ? await refreshProvider(provider,game104Start) : await cartelfeed();
 if(data?.error)console.warn(data.error);
 if(data&&process.argv.includes('--preview')) {

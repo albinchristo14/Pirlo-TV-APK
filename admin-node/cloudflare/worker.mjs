@@ -40,7 +40,7 @@ function fixtureSources(state,row) {
   });
 }
 function catalog(state) {
-  return {version:1,items:effective(state).filter(r=>active(r)&&(r.kind!=='channel'||r.routes.length)&&(!['s2','s5'].includes(r.feed)||r.routes.length)&&(r.feed!=='fixtures'||r.routes.length||
+  return {version:1,items:effective(state).filter(r=>active(r)&&(r.kind!=='channel'||r.routes.length)&&(!['s2','s3','s5'].includes(r.feed)||r.routes.length)&&(r.feed!=='fixtures'||r.routes.length||
     (!r.edits?.includes('routes')&&fixtureSources(state,r).length))).sort((a,b)=>a.rank-b.rank).map(r=>({
     appId:r.appId,kind:r.kind,title:r.title,category:r.category,sport:r.sport||'',
     sourceFeed:r.feed,featured:r.featured,rank:r.rank,start:r.start,expiresAt:r.expiresAt,
@@ -174,10 +174,18 @@ async function importProvider(env,data) {
   const {provider,events,error}=data;
   const configs={
     s2:['Server 2 · Fawasp','https://appadmin.deportesx.sbs/feeds/fawasp/channels.json'],
+    s3:['Server 3 · TimStreams','https://tim-streams.com/api/live-upcoming'],
     s5:['Server 5 · StreamXHD','https://streamxhd1.com/eventos.json']
   };
   check(Object.hasOwn(configs,provider)&&Array.isArray(events)&&events.length<=500,'Invalid provider.');
   const state=await read(env);
+  if (provider !== 'fixtures' && !events.length) {
+    const previous = state.rows.filter(r=>r.feed===provider&&active(r));
+    let feed=state.feeds.find(f=>f.feed===provider);
+    if (feed) feed.error=text(error)||'Waiting for playable streams.';
+    await save(env,state);
+    return json({total:previous.length,playable:previous.filter(r=>r.routes.length).length});
+  }
   let feed=state.feeds.find(f=>f.feed===provider);
   if(!feed){
     const [name,url]=configs[provider];
@@ -193,8 +201,9 @@ async function importProvider(env,data) {
     const old=existing.get(id);
     const end=Date.parse(event.ends_at);
     if(end<=now())continue;
-    const row=listing({kind:'event',title:event.title,category:event.category,start:event.starts_at,
-      end,routes:event.routes},old||{key:id,kind:'event',version:0},provider);
+    const kind=event.kind==='channel'?'channel':'event';
+    const row=listing({kind,title:event.title,category:event.category,start:event.starts_at,
+      end,routes:event.routes},old||{key:id,kind,version:0},provider);
     row.original=row.routes;
     for(const field of old?.edits||[])row[field]=old[field];
     row.expiresAt=row.end;

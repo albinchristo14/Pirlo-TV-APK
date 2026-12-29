@@ -10,6 +10,7 @@ on:
       - admin-node/cloudflare/refresh-fixtures.mjs
       - admin-node/cloudflare/tvf90-playback.mjs
       - admin-node/cloudflare/extra-sources.mjs
+      - admin-node/cloudflare/timstreams.mjs
 
 permissions:
   contents: read
@@ -38,3 +39,15 @@ jobs:
       - name: Server 5 · StreamXHD
         if: always()
         run: node admin-node/cloudflare/refresh-fixtures.mjs s5
+  server3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Server 3 · TimStreams
+        run: node admin-node/cloudflare/refresh-fixtures.mjs s3

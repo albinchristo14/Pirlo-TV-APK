@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {refreshTimStreams} from './timstreams.mjs';
 
 const id=(provider,parts)=>provider+'-'+createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0,16);
 const request=(url,headers)=>fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
@@ -208,6 +209,36 @@ function streamxhd(raw,localTime) {
   return events;
 }
 
+export function decodePlaybackURL(html) {
+  if (typeof html !== 'string') return null;
+  const decl = /var playbackURL=""\s*,\s*(\w+)=\[\]/.exec(html);
+  if (!decl) return null;
+  const p0 = decl.index;
+  const p1 = html.indexOf(decl[1] + '.sort', p0);
+  if (p1 < 0) return null;
+  const chunks = [...html.slice(p0, p1).matchAll(/\[(\d+),"([A-Za-z0-9+/=]+)"\]/g)];
+  if (!chunks.length) return null;
+  const scope = html.slice(p1, p1 + 4000);
+  const kline = /var k=(\w+)\(\)\+(\w+)\(\)/.exec(scope);
+  if (!kline) return null;
+  let k = 0;
+  const defs = html.slice(p1);
+  for (const name of [kline[1], kline[2]]) {
+    const m = new RegExp('function ' + name + '\\(\\)\\{return (\\d+);').exec(defs);
+    if (!m) return null;
+    k += Number(m[1]);
+  }
+  chunks.sort((a, b) => Number(a[1]) - Number(b[1]));
+  let url = '';
+  for (const [, , v] of chunks) {
+    const digits = Buffer.from(v, 'base64').toString('binary').replace(/\D/g, '');
+    if (!digits) return null;
+    const code = (parseInt(digits, 10) - k) % 65536;
+    url += String.fromCharCode(code < 0 ? code + 65536 : code);
+  }
+  return /^https?:\/\/[^ ]+\.m3u8/.test(url) ? url : null;
+}
+
 async function directRoute(source) {
   const url=new URL(source.url);
   const relay=source.relay===true&&url.origin===tvfOrigin&&url.pathname.startsWith('/embed/media/');
@@ -257,6 +288,7 @@ async function appFeed(provider) {
 }
 
 export async function refreshProvider(provider,localTime) {
+  if(provider==='s3')return refreshTimStreams();
   try {
     const [published,original]=await Promise.allSettled([appFeed(provider),
       provider==='s2'?server2():download('https://streamxhd1.com/eventos.json').then(text=>streamxhd(JSON.parse(text),localTime))]);
@@ -276,7 +308,12 @@ export async function refreshProvider(provider,localTime) {
         if(Date.parse(event.starts_at)>Date.now()+15*60000)continue;
         for(const source of sources){
           try {
-            const route=await directRoute(source);
+            let address = source.url;
+            if (provider === 's5' && !/\.(m3u8|mpd)(\?|$)/i.test(new URL(address).pathname)) {
+              address = decodePlaybackURL(await download(address, source.headers));
+              if (!address) continue;
+            }
+            const route=await directRoute({...source, url: address});
             if(route)event.routes.push(route);
           }catch{
             // A failed stream must not prevent the rest of the schedule from importing.
