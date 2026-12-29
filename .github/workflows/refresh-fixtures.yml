@@ -16,13 +16,23 @@ on:
 permissions:
   contents: read
   id-token: write
-concurrency:
-  group: pirlo-fixtures
-  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
+    concurrency: pirlo-fixtures-s1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node admin-node/cloudflare/refresh-fixtures.mjs
+  server2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: pirlo-fixtures-s2
     env:
       FAWASP_PLAYLIST_URL: ${{ vars.FAWASP_PLAYLIST_URL }}
       TVF_FEED_ORIGIN: ${{ vars.TVF_FEED_ORIGIN }}
@@ -33,14 +43,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node admin-node/cloudflare/refresh-fixtures.mjs
       - name: Server 2 · Fawasp
-        if: always()
         run: node admin-node/cloudflare/refresh-fixtures.mjs s2
+  server5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: pirlo-fixtures-s5
+    env:
+      TVF_FEED_ORIGIN: ${{ vars.TVF_FEED_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Server 5 · StreamXHD
-        if: always()
         run: node admin-node/cloudflare/refresh-fixtures.mjs s5
   server3:
+    concurrency: pirlo-fixtures-s3
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -53,6 +74,7 @@ jobs:
       - name: Server 3 · TimStreams
         run: node admin-node/cloudflare/refresh-fixtures.mjs s3
   server4:
+    concurrency: pirlo-fixtures-s4
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

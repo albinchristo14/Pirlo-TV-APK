@@ -120,11 +120,14 @@ const provider=process.argv.find(arg=>['s2','s3','s4','s5'].includes(arg));
 async function refreshWithRetry() {
   if (!provider) return cartelfeed();
   const started = Date.now();
+  let lastFailure;
   const playable = (data) => data?.events?.filter((e) => e.routes?.length) ?? [];
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const data = await refreshProvider(provider, game104Start);
-      if (!data?.error) return data;
+      if (!data?.error && (playable(data).length || provider !== 's4')) return data;
+      if (!data.error) data.error = 'DaddyLive returned no playable streams.';
+      lastFailure = data;
       // A partial import still refreshes what resolved; the Worker records the
       // feed error for the dashboard. Retry only a total outage, and only while
       // the job still has budget left for another full pass.
@@ -132,23 +135,26 @@ async function refreshWithRetry() {
       console.warn(`Attempt ${attempt} for ${provider} resolved nothing: ${data.error}`);
     } catch (error) {
       console.warn(`Attempt ${attempt} for ${provider} threw: ${error.message}`);
-      if (Date.now() - started > 360000) return undefined;
+      lastFailure = {provider, events: [], error: 'Provider refresh failed.'};
+      if (Date.now() - started > 360000) return lastFailure;
     }
     if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 45000));
   }
-  return undefined;
+  return lastFailure;
 }
 const data=await refreshWithRetry();
 if(data?.error)console.warn(data.error);
 if(data&&process.argv.includes('--preview')) {
   console.log(data.events.length+' current fixtures, '+data.events.filter(e=>e.routes?.length).length+' direct streams.');
 } else if(data) {
-  // Always publish partial results: the Worker keeps the previous import when
-  // nothing resolves and records the feed error for the dashboard. Exiting zero
-  // keeps one transient upstream blip from red-flagging the whole schedule.
-  try {
-    await publish(data);
-  } catch (error) {
-    console.warn('Publish failed: ' + error.message);
+  // Keep provider warnings visible, but surface an unsuccessful catalog write.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await publish(data);
+      break;
+    } catch (error) {
+      if (attempt === 3 || /HTTP 4(?!09|29)/.test(error.message)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
   }
 }

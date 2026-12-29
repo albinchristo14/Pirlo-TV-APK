@@ -1,0 +1,8 @@
+name = "pirlo-fixture-cron"
+main = "fixture-cron.mjs"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/5 * * * *"]
