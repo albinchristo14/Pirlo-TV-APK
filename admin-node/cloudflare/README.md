@@ -12,4 +12,24 @@ Deploy the frontend with `npx wrangler pages deploy pages --project-name pirlo-a
 
 ## Scope
 
-The dashboard imports public JSON feeds, supports manual HLS and DASH entries and runs source sync every five minutes. The installed Android app reads `/v1/pirlo-catalog` and `/api.php`. The Worker checks scheduled notifications every minute. Hosted APK registration, historical analytics and the separate DeportesX replay service require their original backends or a separate migration.
+The dashboard imports public JSON feeds, supports manual HLS and DASH entries and runs source sync every five minutes. The installed Android app reads `/v1/pirlo-catalog` and `/api.php`. The Worker checks scheduled notifications every minute. Hosted APK registration and historical analytics require their original backends or a separate migration.
+
+## Replays (deportesx.live)
+
+`replays.mjs` is a second Worker that replaces the retired VPS replay API on the
+same contract the shipped app expects: `GET /api/v1/replays` lists full-match
+replays and `GET /api/v1/replays/:id/sources` returns validated direct HLS/MP4
+sources. A scheduled run scrapes the soccerfull.net archive into D1
+(`replay-schema.sql`), and sources resolve lazily per match with media-byte
+validation. TikTok self-hosted (GIF-disguised) streams are excluded until a
+pixel-decoding relay exists, so matches served only in that family stay
+unavailable.
+
+From this directory, with Wrangler authenticated to the Cloudflare account:
+
+1. `npx wrangler d1 execute pirlo-admin --remote --file replay-schema.sql`
+2. `npx wrangler deploy --config wrangler.replays.toml`
+3. Point `deportesx.live` (and `*.deportesx.live` if used) at Cloudflare and
+   attach the `deportesx.live/*` route to the `pirlo-replays` worker.
+4. Verify: `curl https://deportesx.live/api/v1/replays` lists entries, and one
+   `.../replays/<id>/sources` call returns validated sources.
