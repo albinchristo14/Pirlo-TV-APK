@@ -2,7 +2,7 @@ name = "pirlo-replays"
 main = "replays.mjs"
 compatibility_date = "2025-01-01"
 workers_dev = false
-routes = [{ pattern = "deportesx.live/*", custom_domain = true }]
+routes = [{ pattern = "deportesx.live/api/v1/replays*", zone_name = "deportesx.live" }]
 
 [[d1_databases]]
 binding = "DB"

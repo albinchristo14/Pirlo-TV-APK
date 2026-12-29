@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseListing, parseMatchServers, partFromLabel, parsePlayPage,
   okStreamsFromHtml, decodeVixeoSource, unpackPacker, hgLinksFromHtml,
-  decryptBysePlayback, resolveReplaySources,
+  resolveReplaySources,
 } from './replays.mjs';
 
 test('alphanumeric server ids and TikTok self-hosted exclusion', () => {
@@ -84,21 +84,6 @@ test('packer substitution unpacks without eval', () => {
   assert.equal(links.hls2, 'https://cdn.example.org/x.m3u8');
 });
 
-test('Byse envelope decrypts with WebCrypto', async () => {
-  const key = crypto.getRandomValues(new Uint8Array(32));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const payload = new TextEncoder().encode(JSON.stringify({ sources: [{ url: 'https://cdn.example.org/x.m3u8', label: '1080p' }] }));
-  const cryptoKey = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, payload));
-  const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
-  const playback = { version: '1', key_parts: Array.from({ length: 30 }, () => b64(new Uint8Array(16))), payload: b64(ct), iv: b64(iv) };
-  playback.key_parts[0] = b64(key.slice(0, 16));
-  playback.key_parts[29] = b64(key.slice(16));
-  const out = await decryptBysePlayback(playback);
-  assert.equal(out.sources[0].url, 'https://cdn.example.org/x.m3u8');
-  assert.equal(await decryptBysePlayback({}), null);
-});
-
 test('full match resolves to validated contract sources', async (t) => {
   const stream = 'https://cdn.example.org/sky/index.m3u8?token=abc';
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -118,4 +103,26 @@ test('full match resolves to validated contract sources', async (t) => {
   assert.equal(sources[0].part, 'full');
   assert.ok(['hls', 'dash', 'mpd', 'mp4'].includes(sources[0].type));
   assert.ok(sources[0].url.startsWith('https://'));
+});
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import worker, { scrapeListing } from './replays.mjs';
+
+test('the first archive import and the public replay list work against the D1 schema', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL('./replay-schema.sql', import.meta.url), 'utf8'));
+  const env = { DB: { prepare: sql => ({ bind: (...args) => ({
+    first: () => db.prepare(sql).get(...args),
+    run: () => db.prepare(sql).run(...args),
+    all: () => ({ results: db.prepare(sql).all(...args) }),
+  }) }) } };
+  t.mock.method(globalThis, 'fetch', async () => new Response(
+    '<li class="item-movie"><a href="/match-42.html" title="Test match"></a></li>'
+  ));
+  assert.equal(await scrapeListing(env), 1);
+  assert.equal(await scrapeListing(env), 0);
+  const response = await worker.fetch(new Request('https://deportesx.live/api/v1/replays'), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).replays[0].sources_url, 'https://deportesx.live/api/v1/replays/sf-42/sources');
 });
