@@ -426,7 +426,21 @@ export default {
       if(path==='/automation/fixtures'&&request.method==='POST')return await importFixtures(request,env);
       if(path.startsWith('/admin/'))return await admin(request,env,path.slice(7));
       if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
-      if(path==='/v1/pirlo-catalog'||path==='/v1/catalog')return json(catalog(await read(env)));
+      if(['/v1/pirlo-catalog','/v1/catalog','/pirlo-feed/channels'].includes(path)){
+        const state=await read(env), data=catalog(state), items=[];
+        const feeds=new Set(state.feeds.filter(f=>!f.removed&&f.name.startsWith('TVF90')).map(f=>f.feed));
+        const id=new URL(request.url).searchParams.get('id');
+        for(const r of data.items){
+          if(r.kind!=='channel')continue;
+          const key=r.appId==='emergency:channel:beinxtra'?'bein-sports-xtra':feeds.has(r.sourceFeed)?r.appId.split(':').at(-1):null;
+          if(!key)continue;
+          if(path==='/pirlo-feed/channels'&&id===key)return json({sources:r.routes.map(s=>({...s,kind:s.format==='mpd'?'dash':'hls'}))});
+          items.push({id:key,name:r.title,category:r.category});
+          r.routes=[{label:'Pirlo feed',format:'dx',url:origin+'/pirlo-feed/channels?id='+encodeURIComponent(key)}];
+        }
+        if(path!=='/pirlo-feed/channels')return json(data);
+        return id===null?json({items}):json({error:'Channel unavailable'},404);
+      }
       const fixture=path.match(/^\/v1\/fixtures\/(s1-[a-f0-9]{16})\/sources$/);
       if(fixture) {
         const state=await read(env);
