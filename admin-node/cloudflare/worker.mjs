@@ -429,6 +429,8 @@ export default {
       if(['/v1/pirlo-catalog','/v1/catalog','/pirlo-feed/channels'].includes(path)){
         const state=await read(env), data=catalog(state), items=[];
         const feeds=new Set(state.feeds.filter(f=>!f.removed&&f.name.startsWith('TVF90')).map(f=>f.feed));
+        const isNewChannel=r=>r.kind==='channel'&&feeds.has(r.sourceFeed);
+        data.items.sort((a,b)=>a.rank-b.rank||Number(isNewChannel(b))-Number(isNewChannel(a)));
         const id=new URL(request.url).searchParams.get('id');
         for(const r of data.items){
           if(r.kind!=='channel')continue;
