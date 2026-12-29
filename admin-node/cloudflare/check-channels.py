@@ -36,8 +36,8 @@ for row,ok in zip(rows,checks):
     print(key,'verified' if ok else 'unavailable')
     if not ok:
         misses[key]=min(3,previous.get('misses',{}).get(key,0)+1)
-        # La 1 plays locally but may reject GitHub's runner region.
-        if key not in old or (misses[key]>=3 and key!='la-1'):
+        # La 1 and La 2 play locally but may reject GitHub's runner region.
+        if key not in old or (misses[key]>=3 and key not in {'la-1','la-2'}):
             continue
     channels.append(row)
 output.write_text(json.dumps(dict(channels=channels,misses=misses),indent=2)+'\n')
