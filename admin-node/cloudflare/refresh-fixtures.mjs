@@ -117,8 +117,38 @@ async function publish(data) {
 }
 
 const provider=process.argv.find(arg=>['s2','s3','s4','s5'].includes(arg));
-const data=provider ? await refreshProvider(provider,game104Start) : await cartelfeed();
+async function refreshWithRetry() {
+  if (!provider) return cartelfeed();
+  const started = Date.now();
+  const playable = (data) => data?.events?.filter((e) => e.routes?.length) ?? [];
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const data = await refreshProvider(provider, game104Start);
+      if (!data?.error) return data;
+      // A partial import still refreshes what resolved; the Worker records the
+      // feed error for the dashboard. Retry only a total outage, and only while
+      // the job still has budget left for another full pass.
+      if (playable(data).length || Date.now() - started > 360000) return data;
+      console.warn(`Attempt ${attempt} for ${provider} resolved nothing: ${data.error}`);
+    } catch (error) {
+      console.warn(`Attempt ${attempt} for ${provider} threw: ${error.message}`);
+      if (Date.now() - started > 360000) return undefined;
+    }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 45000));
+  }
+  return undefined;
+}
+const data=await refreshWithRetry();
 if(data?.error)console.warn(data.error);
 if(data&&process.argv.includes('--preview')) {
   console.log(data.events.length+' current fixtures, '+data.events.filter(e=>e.routes?.length).length+' direct streams.');
-} else if(data) await publish(data);
+} else if(data) {
+  // Always publish partial results: the Worker keeps the previous import when
+  // nothing resolves and records the feed error for the dashboard. Exiting zero
+  // keeps one transient upstream blip from red-flagging the whole schedule.
+  try {
+    await publish(data);
+  } catch (error) {
+    console.warn('Publish failed: ' + error.message);
+  }
+}

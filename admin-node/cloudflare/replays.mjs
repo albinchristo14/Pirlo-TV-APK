@@ -383,10 +383,10 @@ async function resolvePlayPage(playUrl, matchUrl) {
 /** Resolve one replay's watchable sources (validated, direct URLs only). */
 export async function resolveReplaySources(matchUrl) {
   const matchHtml = await fetchText(matchUrl, { headers: { Referer: `${SF}/` } });
-  const servers = parseMatchServers(matchHtml).slice(0, 4);
+  const servers = parseMatchServers(matchHtml).slice(0, 8);
   const pending = [...servers];
   const found = [];
-  await Promise.all(Array.from({ length: Math.min(2, pending.length || 1) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(3, pending.length || 1) }, async () => {
     while (pending.length) {
       const server = pending.shift();
       const part = partFromLabel(server.label);
