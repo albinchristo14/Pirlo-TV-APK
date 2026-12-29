@@ -8,7 +8,7 @@ export async function dispatchRefresh(token, now = Date.now(), request = fetch) 
     'User-Agent': 'pirlo-fixture-cron',
     'X-GitHub-Api-Version': '2022-11-28',
   };
-  const options = { headers, redirect: 'error', signal: AbortSignal.timeout(15000) };
+  const options = { headers, redirect: 'manual', signal: AbortSignal.timeout(15000) };
   const response = await request(workflow + '/runs?branch=main&per_page=5', options);
   if (!response.ok) throw new Error('GitHub run lookup failed with HTTP ' + response.status);
   const { workflow_runs: runs } = await response.json();
